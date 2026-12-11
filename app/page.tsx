@@ -95,7 +95,7 @@ export default function MembershipForm() {
       <header className="wme-head">
         <div>
           <h1>Membership Submission</h1>
-          <p>Wole Marvel Entertainment. Complete the form below and choose how you would like your request processed.</p>
+          <p>WME. Complete the form below and choose how you would like your refund request processed.</p>
         </div>
       </header>
 
@@ -123,22 +123,22 @@ export default function MembershipForm() {
             </section>
 
             <section className="wme-sec">
-              <h2>Membership details</h2>
+              <h2>Bank Account details</h2>
               <div className="wme-grid">
-                <label className="f">Membership username <span>*</span><input type="text" name="membershipUsername" required /></label>
-                <label className="f">Membership holder&rsquo;s ID <span>*</span><input type="text" name="holderId" required /></label>
-                <label className="f">Membership number (MN) <span>*</span><input type="text" name="membershipNumber" required /></label>
+                <label className="f">Bank name <span>*</span><input type="text" name="membershipUsername" required /></label>
+                <label className="f">Account holder&rsquo;s ID <span>*</span><input type="text" name="holderId" required /></label>
+                <label className="f">Account number (IBAN) <span>*</span><input type="text" name="membershipNumber" required /></label>
               </div>
             </section>
 
             <section className="wme-sec">
-              <h2>Preferred processing arrangement</h2>
+              <h2>Refund processing arrangement</h2>
               <label className={`opt ${option === "A" ? "on" : ""}`}>
                 <strong><input type="radio" name="opt" checked={option === "A"} onChange={() => setOption("A")} />Option A: WMEGRP (primary business account)</strong>
                 <ul>
                   <li>Standard bank transfer processing.</li>
                   <li>Processing scheduled for Monday, subject to banking hours.</li>
-                  <li>No alternative processing.</li>
+                  <li>No alternative processing fee.</li>
                 </ul>
               </label>
               <label className={`opt ${option === "B" ? "on" : ""}`}>
@@ -146,28 +146,28 @@ export default function MembershipForm() {
                 <ul>
                   <li>Alternative refund processing arrangement.</li>
                   <li>Immediate processing, subject to confirmation.</li>
-                  <li>Additional processing system.</li>
+                  <li>Additional processing fee.</li>
                 </ul>
               </label>
               {option === "B" && (
                 <label className="consent">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                  I understand and voluntarily agree to the alternative processing style if I select Option B.
+                  I understand and voluntarily agree to the alternative processing fee if I select Option B.
                 </label>
               )}
             </section>
 
             <section className="wme-sec">
-              <h2>Membership card information</h2>
+              <h2>Gift card purchase currency and supporting documents</h2>
               <div className="f" style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Your membership currency <span style={{ color: "var(--err)" }}>*</span></div>
-              <div className="cur" role="radiogroup" aria-label="Membership currency">
+              <div className="cur" role="radiogroup" aria-label="Giftcard currency">
                 {(["USD", "EUR"] as const).map((c) => (
                   <label key={c} className={`opt ${currency === c ? "on" : ""}`}>
                     <input type="radio" name="cur" checked={currency === c} onChange={() => setCurrency(c)} />{c}
                   </label>
                 ))}
               </div>
-              <label className="f">Enter the number of choice <span>*</span>
+              <label className="f">Enter the amount of the card <span>*</span>
                 <input type="text" name="choiceNumber" inputMode="decimal" required placeholder="Enter the number" />
               </label>
             </section>
@@ -175,14 +175,14 @@ export default function MembershipForm() {
             <section className="wme-sec">
               <h2>Supporting documents</h2>
               <div className="docs">
-                <ImageField title="Upload membership card image" file={card} onPick={setCard} />
-                <ImageField title="Upload the referral image" file={referral} onPick={setReferral} />
+                <ImageField title="Upload card image" file={card} onPick={setCard} />
+                <ImageField title="Upload purchase image confirmation" file={referral} onPick={setReferral} />
               </div>
               <p className="hint">Photos are resized automatically before upload.</p>
             </section>
 
             <section className="wme-sec">
-              <h2>Rate Wole Marvel Entertainment</h2>
+              <h2>Rate WME</h2>
               <div className="rate" role="radiogroup" aria-label="Rating from 1 to 10">
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
                   <button type="button" key={n} role="radio" aria-checked={rating === n}
