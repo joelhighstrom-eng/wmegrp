@@ -33,3 +33,10 @@
 .done dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;text-align:left;max-width:420px;margin:20px auto 0;font-size:15px}
 .done dt{color:var(--muted)}.done dd{margin:0;font-weight:600}
 @media(prefers-reduced-motion:reduce){.opt{transition:none}}
+.cur{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.cur .opt{margin:0;padding:14px;font-weight:600}
+.docs{display:grid;gap:16px}
+.docs h3{font-size:14px;margin:0 0 8px}
+.chk{display:flex;gap:10px;font-size:14px;line-height:1.5;align-items:flex-start;margin-bottom:12px}
+.chk:last-child{margin-bottom:0}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
