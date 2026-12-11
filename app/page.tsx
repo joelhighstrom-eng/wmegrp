@@ -94,8 +94,8 @@ export default function MembershipForm() {
     <main className="wme">
       <header className="wme-head">
         <div>
-          <h1>Membership Submission</h1>
-          <p>WME. Complete the form below and choose how you would like your refund request processed.</p>
+          <h1>WME Refund Processing Form</h1>
+          <p>Complete the form below and choose how you would like your refund request processed.</p>
         </div>
       </header>
 
