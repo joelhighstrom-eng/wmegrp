@@ -4,9 +4,11 @@ import { supabaseAdmin } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED = ["application/pdf", "image/jpeg", "image/png"];
+// Vercel functions accept ~4.5 MB per request, so two images must stay under that.
+const MAX_BYTES = 2 * 1024 * 1024;
+const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const str = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(req: Request) {
   const f = await req.formData();
@@ -21,45 +23,60 @@ export async function POST(req: Request) {
     membership_number: str(f.get("membershipNumber")),
     processing_option: str(f.get("processingOption")),
     option_b_consent: str(f.get("optionBConsent")) === "true",
+    currency: str(f.get("currency")),
+    choice_number: str(f.get("choiceNumber")),
     rating: Number(str(f.get("rating"))),
+    confirm_accurate: str(f.get("confirmAccurate")) === "true",
+    confirm_fees: str(f.get("confirmFees")) === "true",
   };
 
-  const missing = Object.entries(data).some(
-    ([k, v]) => k !== "option_b_consent" && k !== "rating" && !v
-  );
-  if (missing || !/^\S+@\S+\.\S+$/.test(data.email))
-    return NextResponse.json({ error: "Please complete all required fields." }, { status: 400 });
-  if (!["A", "B"].includes(data.processing_option))
-    return NextResponse.json({ error: "Select a processing option." }, { status: 400 });
+  const required = [
+    data.full_name, data.email, data.phone, data.country,
+    data.membership_username, data.membership_holder_id, data.membership_number,
+  ];
+  if (required.some((v) => !v) || !/^\S+@\S+\.\S+$/.test(data.email))
+    return fail("Please complete all required fields.");
+  if (!["A", "B"].includes(data.processing_option)) return fail("Select a processing option.");
   if (data.processing_option === "B" && !data.option_b_consent)
-    return NextResponse.json({ error: "Option B requires your agreement to the alternative processing style." }, { status: 400 });
-  if (!(data.rating >= 1 && data.rating <= 10))
-    return NextResponse.json({ error: "Select a rating from 1 to 10." }, { status: 400 });
+    return fail("Option B requires your agreement to the alternative processing style.");
+  if (!["USD", "EUR"].includes(data.currency)) return fail("Select USD or EUR.");
+  if (!/^\d+(\.\d+)?$/.test(data.choice_number)) return fail("Enter your number of choice using digits only.");
+  if (!(data.rating >= 1 && data.rating <= 10)) return fail("Select a rating from 1 to 10.");
+  if (!data.confirm_accurate || !data.confirm_fees) return fail("Both final confirmations are required.");
+
+  const card = f.get("cardImage");
+  const referral = f.get("referralImage");
+  for (const [label, file] of [["membership card", card], ["referral", referral]] as const) {
+    if (!(file instanceof File) || file.size === 0) return fail(`Upload the ${label} image.`);
+    if (!ALLOWED.includes(file.type) || file.size > MAX_BYTES)
+      return fail(`The ${label} image must be a JPG, PNG or WebP under 2 MB.`);
+  }
 
   const sb = supabaseAdmin();
   const reference = `WME-${new Date().toISOString().slice(2, 10).replace(/-/g, "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
 
-  let upload_path: string | null = null;
-  let upload_name: string | null = null;
-  const file = f.get("upload");
-  if (file instanceof File && file.size > 0) {
-    if (!ALLOWED.includes(file.type) || file.size > MAX_BYTES)
-      return NextResponse.json({ error: "Upload a PDF, JPG or PNG under 5 MB." }, { status: 400 });
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    upload_path = `${reference}/${safe}`;
-    upload_name = file.name;
+  async function store(prefix: string, file: File) {
+    const path = `${reference}/${prefix}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
     const { error } = await sb.storage
       .from("membership-uploads")
-      .upload(upload_path, Buffer.from(await file.arrayBuffer()), { contentType: file.type });
-    if (error) return NextResponse.json({ error: "File upload failed. Try again." }, { status: 500 });
+      .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type });
+    return error ? null : path;
   }
 
-  const { error } = await sb
-    .from("membership_submissions")
-    .insert({ ...data, reference, upload_path, upload_name });
-  if (error) return NextResponse.json({ error: "Could not save your submission. Try again." }, { status: 500 });
+  const cardPath = await store("card", card as File);
+  const referralPath = await store("referral", referral as File);
+  if (!cardPath || !referralPath) return fail("Image upload failed. Try again.", 500);
 
-  // Confirmation email via Resend (skipped if no key is configured)
+  const { error } = await sb.from("membership_submissions").insert({
+    ...data,
+    reference,
+    card_image_path: cardPath,
+    card_image_name: (card as File).name,
+    referral_image_path: referralPath,
+    referral_image_name: (referral as File).name,
+  });
+  if (error) return fail("Could not save your submission. Try again.", 500);
+
   if (process.env.RESEND_API_KEY) {
     await fetch("https://api.resend.com/emails", {
       method: "POST",
