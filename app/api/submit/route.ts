@@ -65,7 +65,7 @@ export async function POST(req: Request) {
 
   const cardPath = await store("card", card as File);
   const referralPath = await store("referral", referral as File);
-  if (!cardPath || !referralPath) return fail("Image upload failed. Try again.", 500);
+  if (!cardPath || !referralPath) return fail("Image upload failed. Check that the membership-uploads bucket exists in Supabase.", 500);
 
   const { error } = await sb.from("membership_submissions").insert({
     ...data,
@@ -75,7 +75,10 @@ export async function POST(req: Request) {
     referral_image_path: referralPath,
     referral_image_name: (referral as File).name,
   });
-  if (error) return fail("Could not save your submission. Try again.", 500);
+  if (error) {
+    console.error("Insert failed:", error);
+    return fail(`Could not save your submission. (${error.message})`, 500);
+  }
 
   if (process.env.RESEND_API_KEY) {
     await fetch("https://api.resend.com/emails", {
