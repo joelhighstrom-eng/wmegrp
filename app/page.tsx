@@ -205,7 +205,7 @@ export default function MembershipForm() {
             </section>
 
             {error && <p className="err" role="alert">{error}</p>}
-            <button className="go" disabled={busy}>{busy ? "Submitting…" : "Submit membership form"}</button>
+            <button className="go" disabled={busy}>{busy ? "Submitting…" : "Submit refund details"}</button>
           </form>
         )}
       </div>
